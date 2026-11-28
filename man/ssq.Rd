@@ -68,7 +68,8 @@ deterministic with constant value 9/10.  Default is "M".}
 \item{maxDepartures}{maximum number of customer departures to process}
 
 \item{maxInSystem}{maximum number of customers that the system can hold (server(s) plus queue).
-Infinite by default.}
+Infinite by default.  Arrivals rejected because the system is full
+still count toward \code{maxArrivals}.}
 
 \item{maxEventsPerSkyline}{maximum number of events viewable at a time in the skyline plot.
 A large value for this parameter may result in plotting delays.

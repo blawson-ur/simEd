@@ -19,6 +19,8 @@ msq(
   maxEventsPerSkyline = 15,
   saveAllStats = FALSE,
   saveInterarrivalTimes = FALSE,
+  saveRejected = FALSE,
+  saveStartTimes = FALSE,
   saveServiceTimes = FALSE,
   saveWaitTimes = FALSE,
   saveSojournTimes = FALSE,
@@ -74,7 +76,8 @@ deterministic with constant value 9/10.  Default is "M".}
 \item{maxDepartures}{maximum number of customer departures to process}
 
 \item{maxInSystem}{maximum number of customers that the system can hold (server(s) plus queue).
-Infinite by default.}
+Infinite by default.  Arrivals rejected because the system is full
+still count toward \code{maxArrivals}.}
 
 \item{maxEventsPerSkyline}{maximum number of events viewable at a time in the skyline plot.
 A large value for this parameter may result in plotting delays.
@@ -85,6 +88,13 @@ end-of-simulation results.}
 collected by the simulation}
 
 \item{saveInterarrivalTimes}{if \code{TRUE}, returns a vector of all interarrival times generated}
+
+\item{saveRejected}{if \code{TRUE}, returns a logical vector (one entry per arrival) indicating
+which arrivals were rejected because the system was full
+(see \code{maxInSystem}); see the section on indexing of returned vectors}
+
+\item{saveStartTimes}{if \code{TRUE}, returns a vector of the times at which each job that
+began service did so; see the section on indexing of returned vectors}
 
 \item{saveServiceTimes}{if \code{TRUE}, returns a vector of all service times generated}
 
@@ -216,7 +226,80 @@ currently available servers.
 \item \code{"ORD"} (in order): indexing the servers 1, 2, \eqn{\ldots},
 \code{numServers}, selects the idle server having the lowest index.
 }
+
+The queue discipline is always FIFO (first-in-first-out).  With multiple
+servers, jobs therefore \emph{start} service in the order in which they
+were accepted into the system, but they need not \emph{complete} in that
+order.
 }
+\section{Additional values returned by \code{msq}}{
+
+In addition to the values described under Value, the list returned by
+\code{msq} also contains
+\itemize{
+\item the number of arrivals rejected because the system was full
+(\code{customerRejections}). This is always zero when
+\code{maxInSystem} is infinite.
+\item when requested via \code{saveRejected}, a logical vector
+(\code{rejected}) with \code{TRUE} for each rejected arrival; and
+\item when requested via \code{saveStartTimes}, a vector of times at
+which jobs began service (\code{startTimes}).
+}
+}
+
+\section{Indexing of returned per-job vectors}{
+
+The per-job vectors returned by \code{msq} are indexed in one of two ways,
+and the two are the same only when no arrivals are rejected.
+\itemize{
+\item \emph{Per arrival} (one entry for every arrival, including
+rejected arrivals, and therefore of length \code{customerArrivals}):
+\code{interarrivalTimes} and \code{rejected}.
+\item \emph{Per job that began service} (rejected arrivals are omitted,
+and entries appear in order of acceptance, which, because the queue
+is FIFO, is also the order in which jobs started service):
+\code{startTimes}, \code{waitTimes}, \code{serviceTimes}, and
+\code{sojournTimes}.  These vectors all have the same length,
+which is at most the number of arrivals minus the number of
+rejections: accepted jobs still waiting in the queue when the
+simulation ends have not started service and so do not appear.
+(The vectors in \code{serviceTimesPerServer} contain the same
+service times, split by the server that handled each job.)
+}
+Consequently, the \eqn{i}th entry of \code{waitTimes} (for example)
+describes the \eqn{i}th \emph{accepted} job, not necessarily the \eqn{i}th
+arrival.  If \code{rejected} has been saved, the arrival number of the
+jobs corresponding to \code{waitTimes} is
+\code{which(!rejected)[seq_along(waitTimes)]}; see the examples.
+}
+
+\section{Jobs still in service when the simulation ends}{
+
+If the simulation ends (via \code{maxTime} or \code{maxDepartures}) while
+one or more jobs are in service, those jobs have already been assigned a
+start time, wait time, and service time, and therefore appear in
+\code{startTimes}, \code{waitTimes}, and \code{serviceTimes}.  Because
+they have not completed service, their entries in \code{sojournTimes} are
+\code{NA} (even though in an event-driven setting the sojourn time and
+completion time are known).  Users should therefore handle \code{NA}
+values when working with \code{sojournTimes}, e.g., by removing them
+via \code{sojournTimes[!is.na(sojournTimes)]}, or by using
+\code{na.rm = TRUE} in functions that accept it.  Note that, with multiple
+servers, the jobs still in service need not be the most recently started
+jobs.  The summary statistics are computed as follows:
+\itemize{
+\item \code{avgWait} averages the wait times of all jobs that began
+service (completed or not);
+\item \code{avgSojourn} averages the sojourn times of only those jobs
+that completed service by the end of the simulation;
+\item \code{serverShare} is the fraction of jobs that began service
+that were handled by each server.
+}
+When the simulation ends because all arrivals have been processed
+and the system has emptied (e.g., via \code{maxArrivals}), no entries of
+\code{sojournTimes} are \code{NA}.
+}
+
 \examples{
  # process 100 arrivals, R-provided seed (via NULL seed), default 2 servers
  msq(100, NULL)
@@ -235,6 +318,23 @@ currently available servers.
  output4 <- msq(300,          showOutput = FALSE, saveAllStats = TRUE)
  sum(output1$sojournTimes != output3$sojournTimes) # should be zero
  sum(output2$sojournTimes != output4$sojournTimes) # should be zero
+
+ ############################################################################
+ # example to show indexing of returned vectors when arrivals are rejected
+ # (finite capacity); interarrivalTimes and rejected have one entry per
+ # arrival, whereas waitTimes, serviceTimes, etc. have one entry per accepted
+ # job that began service.  Stopping on maxDepartures leaves jobs still in
+ # service, whose sojournTimes are NA.
+ output <- msq(maxDepartures = 20, seed = 1234, maxInSystem = 3,
+               saveAllStats = TRUE, showOutput = FALSE)
+ output$customerArrivals; output$customerRejections
+ length(output$interarrivalTimes)  # one per arrival
+ length(output$waitTimes)          # one per job that began service
+ arrivalNum <- which(!output$rejected)[seq_along(output$waitTimes)]
+ cbind(arrivalNum, wait = output$waitTimes, sojourn = output$sojournTimes)
+ # remove the NA sojourn times (jobs not yet completed) before further analysis
+ sojourns <- output$sojournTimes[!is.na(output$sojournTimes)]
+ mean(sojourns)  # equals output$avgSojourn
 
  ############################################################################
  # use same service function for (default) two servers

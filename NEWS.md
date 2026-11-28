@@ -1,3 +1,21 @@
+# simEd (development version)
+
+* Corrected `msq` for multiple servers: the job that completes service is now
+  the one whose completion time is earliest (previously assumed to be the
+  longest-resident job), and wait times are computed correctly when arrivals
+  are rejected.
+* Corrected `msq` time-averaged number in queue and the queue/server skyline
+  values, which previously assumed a single server.
+* `msq` now returns `customerRejections` and, via new parameters
+  `saveRejected` and `saveStartTimes`, vectors `rejected` (one entry per
+  arrival) and `startTimes` (one entry per job that began service).
+* `msq` `sojournTimes` now has one entry per job that began service, with `NA`
+  for jobs still in service when the simulation ended; `avgSojourn` is
+  computed over completed jobs only.  `waitTimes` and `serviceTimes` likewise
+  include jobs still in service.  See the new help sections on indexing.
+* Clarified in the `ssq` and `msq` documentation that arrivals rejected
+  because the system is full still count toward `maxArrivals`.
+
 # simEd 2.0.2
 * Corrected Rd \link{} targets having missing package anchors.
 
