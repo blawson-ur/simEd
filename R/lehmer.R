@@ -25,7 +25,8 @@
 #' @param plotDelay     wait time between transitioning; -1 (default) for interactive
 #'                      mode, where the user is queried for input to progress.
 #'
-#' @returns the entire period from the PRNG cycle, as a vector of integers in \{1, m-1\}.
+#' @returns the entire period from the PRNG cycle, as a vector of integers in 
+#'          \{1, m-1\} (or 0 if the sequence degenerates).
 #'
 #' @references
 #' Lehmer, D.H. (1951).  Mathematical Models in Large-Scale Computing Units.
@@ -266,7 +267,8 @@ lehmer <- function(
       text = Xs[curr_idx],
       mw = 100 + 1.25*c_rad*mainxy[1], mh = 100 + 1.2*c_rad*mainxy[2],
       #hw = 0.2 * sf(f_size) * max(multf(Xs[i]), 2), hh = 10,
-      hw = hwmult_ * sf(f_size) * max(multf(Xs[i]), 2), hh = 10,
+      #hw = hwmult_ * sf(f_size) * max(multf(Xs[i]), 2), hh = 10,
+      hw = hwmult_ * sf(f_size) * max(multf(Xs[curr_idx]), 2), hh = 10,
       bg = "yellow",
       size = sf(t_size)
     )
@@ -420,65 +422,55 @@ lehmer <- function(
     i   <- 1                 # Appending index
     xn  <- 0                 # New X
     xc  <- seed              # Current X
-    Xs  <- rep(-1, m-1)      # Set of all possible X's, starting at seed
+    Xs  <- rep(NA, m-1)      # Set of all possible X's, starting at seed
     Xs[i] <- seed
 
-    # Find Period
-    while (i <= m) 
+    # find period -- bailing if degenerates to 0
+    while (xc != 0)
     {
       i  <- i + 1
       xn <- (a * xc) %% m
-      
-      # If the new x value is the same as the seed, the cycle is done
-      # If we have a repeating element, we have degenerated
-      if (xn == seed || xn == xc || xn %in% Xs) break 
+
+      if (xn %in% Xs) { break }
       
       # Transfer new x into X set and set it to be the current x
       Xs[i] <- xn
       xc <- xn
     }
 
-    # remove the -1's
-    Xs <- Xs[which(Xs != -1)]
-    
-    # If the current X is equal to the previous X, the period has degenerated to 0
-    # Otherwise, record period as normal
-    if (xn == xc) {             # Edge case, period of 1
-      period <- 1
-      Xs <- c(xn)
-      Xs_reorg <- Xs
-      seed_idx <- if (xn == seed) 1 else NA
-    } 
-    else 
-    {
-      # note that in some unruly cases (e.g., a = 8, m = 30, x0 = 7), a
-      # non-full-period will result that does not include the initial seed -- 
-      # the code below should handle well-behaved and unruly cases
-      startIdx <- which(Xs == xn)[1]
-      endIdx <- length(Xs)
-      Xs <- Xs[startIdx:endIdx]
-      period <- endIdx - startIdx + 1
+    # remove the NAs
+    Xs <- Xs[!is.na(Xs)]
 
-      # presuming 1 is in the period, reorganize so that 1 will be drawn
-      # at the top of the clock
-      if (1 %in% Xs && Xs[1] != 1) {
+    # note that in some unruly cases (e.g., a = 8, m = 30, x0 = 7), a
+    # non-full-period will result that does not include the initial seed
+    # the code below should handle well-behaved and unruly cases
+    startIdx <- which(Xs == xn)[1]
+    endIdx <- length(Xs)
+    Xs <- Xs[startIdx:endIdx]
+    period <- endIdx - startIdx + 1
+
+    # presuming 1 is in the period, reorganize so that 1 will be drawn
+    # at the top of the clock; otherwise, use as-is
+    if (1 %in% Xs && Xs[1] != 1) {
         where <- which(Xs == 1)
         Xs_reorg <- c(Xs[where:length(Xs)], Xs[1:(where - 1)])
-      } else {
+    } else {
         Xs_reorg <- Xs
-      }
+    }
 
-      # find where the seed lives, if at all
-      if (seed %in% Xs_reorg) {
+    # find where the seed lives, if at all
+    if (seed %in% Xs_reorg) {
         seed_idx <- which(Xs_reorg == seed)[1]
-      } else {
+    } else {
         seed_idx <- NA
-      }
     }
 
     message("Period found to be ", period)
     if (!seed %in% Xs_reorg) {
         message("Warning: initial seed not in resulting period")
+    }
+    if (xn == 0) {
+        message("Warning: degrades to zero")
     }
 
     # set up variables used in drawing line plot at bottom of window; for jumping,
@@ -597,9 +589,9 @@ lehmer <- function(
       par(fig = c(0,1,0,1), mfrow = c(1,1), mar = c(5.1,4.1,4.1,2.1))
     }
 
-    # put the initial seed at the end, since it is not the first number
-    # generated in the sequence
-    if (seed == Xs[1]) Xs <- c(Xs[2:length(Xs)], Xs[1])
+    # for periods of length > 1, put the initial seed at the end, since it is
+    # not the first number generated in the sequence
+    if (length(Xs) > 1 && seed == Xs[1]) Xs <- c(Xs[2:length(Xs)], Xs[1])
 
     # if fewer steps than numbers, return only those generated
     if (numSteps < length(Xs)) return(Xs[1:numSteps])
