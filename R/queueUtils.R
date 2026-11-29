@@ -263,3 +263,115 @@ ParseDistroFcn <- function(fcn, asList = FALSE)
     if (asList)
         return(NA)  # custom functions not supported in ssqvis
 }
+
+# USER_ACCESSIBLE_STATES: 
+#   Create a named character vector of simulation states accessible by the
+#   user via function parameter name, where:
+#      - the vector's names are allowable aliases (including actual names)
+#      - the value for each such name is the actual (canonical) name
+#   Then unname() can be used to get the canonical name (which ssq or msq will
+#   use to pass) regardless of the alias the user passes.
+USER_ACCESSIBLE_STATES_ALIASES <- list(
+    time          = c("time", "t"),
+    numInSystem   = c("numInSystem", "numInSys", "numSys"),
+    numInQueue    = c("numInQueue",  "numQueue"),
+    numRejections = c("numRejections", "rejections", "numRejects", "rejects") )
+
+USER_ACCESSIBLE_STATES <- unlist(
+    lapply(names(USER_ACCESSIBLE_STATES_ALIASES), 
+           function(k) { 
+                setNames(
+                    rep(k, length(USER_ACCESSIBLE_STATES_ALIASES[[k]])),
+                    USER_ACCESSIBLE_STATES_ALIASES[[k]])
+           })
+    )
+# safety check for future aliases edits: no spelling may be listed twice 
+stopifnot(!anyDuplicated(names(USER_ACCESSIBLE_STATES)))
+
+
+#############################################################################
+# MakeStateFcn
+# --------------------------------------------------------------------------
+# Wrap a user-supplied interarrival or service function so that ssq/msq can
+# call it with the current simulation state.
+#
+# @description  Returns a function of one argument, a list of the simulation
+#               state (with _all_ names in USER_ACCESSIBLE_STATES_ALIASES);
+#               the user's function is called with only those state values
+#               for which it has a parameter (matched by name or alias).
+#               A function with no such parameters (e.g., function() or
+#               function(...)) is called with no arguments.
+#
+# @param userFcn      The user's function.
+# @param validate     logical; if TRUE, stop if the user's function has a
+#                     required parameter (no default) that is not a supported 
+#                     state parameter.
+# @param userFcnName  Name of the user's function argument (e.g., 
+#                     "serviceFcn"), to be used in any error messages.
+#
+# @keywords internal
+# @concept  queueing
+# @template signature
+################################################################################
+MakeStateFcn <- function(userFcn, validate = TRUE, userFcnName = "function")
+{
+    # find out which supported parameters the user's function has,
+    # mapping accepted aliases to actual (canonical) parameter names
+    user_formals <- formals(userFcn)
+    user_names   <- names(user_formals)
+
+    user_params   <- user_names[user_names %in% names(USER_ACCESSIBLE_STATES)]
+    actual_params <- unname(USER_ACCESSIBLE_STATES[user_params])
+
+    # two spellings of the same quantity (e.g., t and time) is ambiguous
+    if (anyDuplicated(actual_params) > 0) 
+    {
+        dups <- unique(actual_params[duplicated(actual_params)])
+        msgs <- vapply(dups, 
+                       function(k) {
+                            sp <- paste0("'", user_params[actual_params == k], 
+                                         "'", collapse = " and ")
+                            return(paste0(sp, " refer to '", k, "'"))
+                        }, 
+                        character(length = 1))
+        stop("'", userFcnName, 
+             "' has more than one parameter for the same quantity: ",
+             paste(msgs, collapse = "; "), ".  Use only one.", call. = FALSE)
+    }
+
+    # a required parameter (no default) that we cannot supply would fail
+    # mid-simulation with an obscure message, so catch it now
+    if (validate) 
+    {
+        noDefault <- vapply(user_formals, 
+                            function(x) is.name(x) && !nzchar(as.character(x)),
+                            logical(length = 1))
+        bad <- setdiff(user_names[noDefault], c(user_params, "..."))
+        if (length(bad) > 0) {
+            allowed <- vapply(names(USER_ACCESSIBLE_STATES_ALIASES), 
+                        function(k) {
+                            al <- setdiff(USER_ACCESSIBLE_STATES_ALIASES[[k]], k)
+                            if (length(al) == 0) {
+                                return(k)
+                            } else {
+                                return(paste0(k, " (or ", paste(al, collapse = ", "), ")"))
+                            }
+                        }, character(length = 1))
+            stop("'", userFcnName, "' has unsupported parameter(s): ",
+                 paste0("'", bad, "'", collapse = ", "), ".  Allowed: ",
+                 paste(allowed, collapse = "; "), ".", call. = FALSE)
+        }
+    }
+
+    # return the function wrapper that will call the user's function, passing
+    # arguments for each parameter the user's function has;
+    # NOTE: ssq/msq will need to call the wrapped function by passing a list
+    #       with _all_ supported params and corresponding arguments;  only
+    #       the ones used by userFcn will be fished out
+    return( function(sim_state) {
+                stopifnot(all(names(USER_ACCESSIBLE_STATES_ALIASES) %in% 
+                              names(sim_state)))
+                do.call(userFcn, setNames(sim_state[actual_params], user_params))
+            } 
+          )
+}

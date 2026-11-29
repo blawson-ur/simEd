@@ -33,12 +33,18 @@
 #'
 #' @param interarrivalFcn
 #'    function for generating interarrival times for queue simulation.
-#'    Default value (\code{NA}) will result in use of default interarrival 
-#'    function based on \code{interarrivalType}.  See examples.
+#'    Default value (\code{NULL}) will result in use of default interarrival 
+#'    function based on \code{interarrivalType}.  The function may have no
+#'    parameters or, to depend on the state of the simulation, parameters such
+#'    as \code{time} or \code{numInSystem}; see the section on state-aware
+#'    functions.  See examples.
 #' @param serviceFcn
 #'    function for generating service times for queue simulation.
-#'    Default value (\code{NA}) will result in use of default service function
-#'    based on \code{serviceType}.  See examples.
+#'    Default value (\code{NULL}) will result in use of default service function
+#'    based on \code{serviceType}.  The function may have no parameters or, to
+#'    depend on the state of the simulation, parameters such as \code{time} or
+#'    \code{numInSystem}; see the section on state-aware functions.
+#'    See examples.
 #' @param saveRejected
 #'    if \code{TRUE}, returns a logical vector (one entry per arrival) indicating
 #'    which arrivals were rejected because the system was full
@@ -128,6 +134,51 @@
 #'    and the system has emptied (e.g., via \code{maxArrivals}), no entries of
 #'    \code{sojournTimes} are \code{NA}.
 #'
+#' @section State-aware interarrival and service functions:
+#'    A user-supplied \code{interarrivalFcn} or \code{serviceFcn} may have no
+#'    parameters (e.g., \code{function() vexp(1, rate = 2, stream = 1)}) or may
+#'    have one or more parameters whose names correspond to the current state
+#'    of the simulation. \code{ssq} matches parameters by recoginized name (see
+#'    below) and supplies the current value of each, so a function need include 
+#'    only those parameters it needs/uses, in any order.  The recognized names 
+#'    (aliases are equivalent) are
+#'    \itemize{
+#'      \item \code{time} (or \code{t}):  the current simulation time;
+#'      \item \code{numInSystem} (or \code{numInSys} or \code{numSys}):  the
+#'          number of customers in the system, including a customer in service;
+#'      \item \code{numInQueue} (or \code{numQueue}):  the number of customers
+#'          waiting in the queue, not including a customer in service; and
+#'      \item \code{numRejections} (or \code{rejections} or \code{numRejects}
+#'          or \code{rejects}): the number of arrivals rejected so far because 
+#'          the system was full.
+#'    }
+#'    Any other parameter must have a default value, and is not supplied by
+#'    \code{ssq}.  It is an error for a function to have a parameter with no
+#'    default value that is not one of the recognized names above, or to have 
+#'    two parameters that refer to the same quantity (e.g., \code{t} and
+#'    \code{time}).  Parameter names are case sensitive.
+#'
+#'    The values supplied to each parameter are the values updated after the 
+#'    triggering event has been processed:
+#'    \itemize{
+#'      \item \code{interarrivalFcn} is called once at time 0 (to initiate the
+#'          simulation calendar) and again each time an arrival is processed, to
+#'          generate the interarrival time corresponding to the \emph{next} 
+#           arrival.  Here \code{time} is the time of the arrival just processed;
+#'          \code{numInSystem} includes that arrival unless it was rejected;
+#'          and \code{numRejections} includes if that processed arrival was 
+#'          rejected.
+#'      \item \code{serviceFcn} is called when a customer begins service, so
+#'          \code{time} is the time service begins, \code{numInSystem}
+#'          includes the customer beginning service, and \code{numInQueue} 
+#'          reflects the corresponding update of one fewer queued customer.
+#'    }
+#'    Because the interarrival time is generated at the time of the previous
+#'    arrival, an arrival rate that varies with \code{time} will exhibit an
+#'    inertia delay due to the new rate not taking effect until the draw of the
+#'    next interarrival; the effect would be most noticeable after an abrupt 
+#'    change in rate.
+#'
 #' @examples
 #'  # process 100 arrivals, R-provided seed (via NULL seed)
 #'  ssq(100, NULL)
@@ -173,6 +224,32 @@
 #'  mean(output$serviceTimes)
 #'  meanTPS(output$numInQueueT, output$numInQueueN) # compute time-averaged num in queue
 #'  meanTPS(output$serverStatusT, output$serverStatusN) # compute server utilization
+#'
+#'  ############################################################################
+#'  # example of state-aware service functions:  parameters are matched by name
+#'  # and supplied with the current state of the simulation.  In the first 
+#'  # example, the service rate changes at time 500; in the second example,
+#'  # the service rate changes when the queue length surpasses a threshold.
+#'  svcByTime <- function(time) {
+#'      rate <- if (time < 500) 1.25 else 1.5
+#'      return(vexp(1, rate = rate, stream = 2))
+#'  }
+#'  output <- ssq(maxTime = 1000, seed = 54321, serviceFcn = svcByTime,
+#'                saveAllStats = TRUE, saveStartTimes = TRUE, showOutput = FALSE)
+#'  mean(output$serviceTimes[output$startTimes <  500])  # near 1/1.25
+#'  mean(output$serviceTimes[output$startTimes >= 500])  # near 1/1.5
+#'
+#'  svcByQueueLength <- function(numInQueue) {
+#'      rate <- if (numInQueue > 5) 2 else 10/9
+#'      return(vexp(1, rate = rate, stream = 2))
+#'  }
+#'  output1 <- ssq(maxArrivals = 500, seed = 54321, serviceFcn = NULL,
+#'                 saveAllStats = TRUE, showOutput = FALSE)
+#'  output2 <- ssq(maxArrivals = 500, seed = 54321, 
+#'                 serviceFcn = svcByQueueLength, saveAllStats = TRUE, 
+#'                 showOutput = FALSE)
+#'  mean(output1$waitTimes)  # no change in service rate
+#'  mean(output2$waitTimes)  # change in service rate due to queue length
 #'
 #'  ############################################################################
 #'  # example to show use of (simple) trace data for arrivals and service times;
@@ -498,32 +575,38 @@ ssq <- function(maxArrivals           = Inf,
   #############################################################################
   
   numServers <- 1
+
+  # As of release 2.1.0, interarrival and service functions are wrapped
+  # using MakeStateFcn (see queueUtils.R) to allow the user to pass a
+  # function with no parameters or with one-or-more allowable parameters
+  # (e.g., time, numInSystem, numInQueue, numRejections).  
+  # This replaces the previous ParseDistroFcn work.
   
   if (typeof(interarrivalFcn) != "closure") {
     fcnInfo         <- GetDefaultDistroFcn(interarrivalType, isArrival = TRUE)
-    interarrivalFcn <- fcnInfo$fcn
+    #interarrivalFcn <- fcnInfo$fcn
+    interarrivalFcn <- MakeStateFcn(fcnInfo$fcn, validate = FALSE,
+                                    userFcnName = "interarrivalFcn")
     arrivalNotation <- fcnInfo$notation
   } else {
-    # for backward compatibility, we want to allow the user to provide a
-    # function having no arguments, a la
-    #       iaFcn <- function() { rexp(1, rate = 2, stream = 1) }
-    # but Vadim's new code expects the function to allow for a variable number
-    # of arguments, a la
-    #       iaFcn <- function(...) { rexp(1, rate = 2, stream = 1) }
-    # so parse the function to rebuild allowing for variable number of arguments
-    # if necessary:
-    interarrivalFcn <- ParseDistroFcn(interarrivalFcn)
+    #interarrivalFcn <- ParseDistroFcn(interarrivalFcn)
     arrivalNotation <- GetDistroNotation(interarrivalFcn)
+    interarrivalFcn <- MakeStateFcn(interarrivalFcn, validate = TRUE, 
+                                    userFcnName = "interarrivalFcn")
   }
 
   if (typeof(serviceFcn) != "closure") {
     fcnInfo         <- GetDefaultDistroFcn(serviceType, isArrival = FALSE)
-    serviceFcn      <- fcnInfo$fcn
+    #serviceFcn      <- fcnInfo$fcn
+    serviceFcn      <- MakeStateFcn(fcnInfo$fcn, validate = FALSE,
+                                    userFcnName = "serviceFcn")
     serviceNotation <- fcnInfo$notation
   } else {
     # allow for variable # of args if necessary -- see comment above
-    serviceFcn      <- ParseDistroFcn(serviceFcn)
+    #serviceFcn      <- ParseDistroFcn(serviceFcn)
     serviceNotation <- GetDistroNotation(serviceFcn)
+    serviceFcn      <- MakeStateFcn(serviceFcn, validate = TRUE, 
+                                    userFcnName = "serviceFcn")
   }
   
   ssqTitle <- ""
@@ -993,7 +1076,12 @@ ssq <- function(maxArrivals           = Inf,
     ##############################################################################
     # generate initial arrival time, and save the first interarrival to
     # be added below to the list of saved arrivals
-    currIar <- interarrivalFcn(numInSystem, FALSE)
+    paramsList <- list(time = t.current,
+                       numInSystem   = 0,
+                       numInQueue    = 0,
+                       numRejections = 0)
+    currIar <- interarrivalFcn(paramsList)
+
     # if user enters with no args, rework
     arrivalsCal$time  <<- t.current + currIar
     arrivalsCal$state <<- 1   # indicate that arrivals are permitted
@@ -1122,7 +1210,12 @@ ssq <- function(maxArrivals           = Inf,
           # not using streams (e.g., iaFcn <- function() rexp(1, rate = 1));
           # hence it is moved back here, and repeated within the rejection
           # block below...
-          currIar  <- interarrivalFcn(numInSystem, as_list = FALSE)
+          paramsList <- list(time = t.current,
+                             numInSystem   = numInSystem,
+                             numInQueue    = max(0, numInSystem - 1),
+                             numRejections = numRejects)
+          currIar  <- interarrivalFcn(paramsList)
+
           arr.past <- arrivalsCal$time
           arrivalsCal$time <<- arrivalsCal$time + currIar
          
@@ -1135,8 +1228,7 @@ ssq <- function(maxArrivals           = Inf,
           # if current queue had only one element, get new service time immediately
           if (numInSystem == 1)
           {
-            # Plots generation w/ inversion plot
-            currSvc          <- serviceFcn(numInSystem, FALSE)
+            currSvc          <- serviceFcn(paramsList) # use paramsList as above
             com.past         <- serverCal$time
             serverCal$time  <<- t.current + currSvc
             serverCal$state <<- 1 # INDICATE SERVER IS BUSY
@@ -1158,7 +1250,11 @@ ssq <- function(maxArrivals           = Inf,
           newDropped  <- numArrivals
 
           # see comment above RE having moved this...
-          currIar  <- interarrivalFcn(numInSystem, as_list = FALSE)
+          paramsList <- list(time = t.current,
+                             numInSystem   = numInSystem,
+                             numInQueue    = max(0, numInSystem - 1),
+                             numRejections = numRejects)
+          currIar  <- interarrivalFcn(paramsList)
           arr.past <- arrivalsCal$time
           arrivalsCal$time <<- arrivalsCal$time + currIar
           if (arrivalsCal$time >= maxTime || numArrivals == maxArrivals) {
@@ -1197,7 +1293,11 @@ ssq <- function(maxArrivals           = Inf,
         if (numInSystem > 0)
         {
           # Generate the current service time for queue
-          currSvc  <- serviceFcn(numInSystem, FALSE)
+          paramsList <- list(time = t.current,
+                             numInSystem   = numInSystem,
+                             numInQueue    = max(0, numInSystem - 1),
+                             numRejections = numRejects)
+          currSvc  <- serviceFcn(paramsList)
           com.past <- serverCal$time               # Recording of old completion time
           serverCal$time <<- t.current + currSvc   # Update server calendar
           

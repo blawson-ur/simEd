@@ -48,12 +48,18 @@ ssq(
 random number generator; NULL seeds using system clock)}
 
 \item{interarrivalFcn}{function for generating interarrival times for queue simulation.
-Default value (\code{NA}) will result in use of default interarrival
-function based on \code{interarrivalType}.  See examples.}
+Default value (\code{NULL}) will result in use of default interarrival
+function based on \code{interarrivalType}.  The function may have no
+parameters or, to depend on the state of the simulation, parameters such
+as \code{time} or \code{numInSystem}; see the section on state-aware
+functions.  See examples.}
 
 \item{serviceFcn}{function for generating service times for queue simulation.
-Default value (\code{NA}) will result in use of default service function
-based on \code{serviceType}.  See examples.}
+Default value (\code{NULL}) will result in use of default service function
+based on \code{serviceType}.  The function may have no parameters or, to
+depend on the state of the simulation, parameters such as \code{time} or
+\code{numInSystem}; see the section on state-aware functions.
+See examples.}
 
 \item{interarrivalType}{string representation of desired interarrival process.
 Options are "M" -- exponential with rate 1;
@@ -265,6 +271,52 @@ and the system has emptied (e.g., via \code{maxArrivals}), no entries of
 \code{sojournTimes} are \code{NA}.
 }
 
+\section{State-aware interarrival and service functions}{
+
+A user-supplied \code{interarrivalFcn} or \code{serviceFcn} may have no
+parameters (e.g., \code{function() vexp(1, rate = 2, stream = 1)}) or may
+have one or more parameters whose names correspond to the current state
+of the simulation. \code{ssq} matches parameters by recoginized name (see
+below) and supplies the current value of each, so a function need include
+only those parameters it needs/uses, in any order.  The recognized names
+(aliases are equivalent) are
+\itemize{
+\item \code{time} (or \code{t}):  the current simulation time;
+\item \code{numInSystem} (or \code{numInSys} or \code{numSys}):  the
+number of customers in the system, including a customer in service;
+\item \code{numInQueue} (or \code{numQueue}):  the number of customers
+waiting in the queue, not including a customer in service; and
+\item \code{numRejections} (or \code{rejections} or \code{numRejects}
+or \code{rejects}): the number of arrivals rejected so far because
+the system was full.
+}
+Any other parameter must have a default value, and is not supplied by
+\code{ssq}.  It is an error for a function to have a parameter with no
+default value that is not one of the recognized names above, or to have
+two parameters that refer to the same quantity (e.g., \code{t} and
+\code{time}).  Parameter names are case sensitive.
+
+The values supplied to each parameter are the values updated after the
+triggering event has been processed:
+\itemize{
+\item \code{interarrivalFcn} is called once at time 0 (to initiate the
+simulation calendar) and again each time an arrival is processed, to
+generate the interarrival time corresponding to the \emph{next}
+\code{numInSystem} includes that arrival unless it was rejected;
+and \code{numRejections} includes if that processed arrival was
+rejected.
+\item \code{serviceFcn} is called when a customer begins service, so
+\code{time} is the time service begins, \code{numInSystem}
+includes the customer beginning service, and \code{numInQueue}
+reflects the corresponding update of one fewer queued customer.
+}
+Because the interarrival time is generated at the time of the previous
+arrival, an arrival rate that varies with \code{time} will exhibit an
+inertia delay due to the new rate not taking effect until the draw of the
+next interarrival; the effect would be most noticeable after an abrupt
+change in rate.
+}
+
 \examples{
  # process 100 arrivals, R-provided seed (via NULL seed)
  ssq(100, NULL)
@@ -310,6 +362,32 @@ and the system has emptied (e.g., via \code{maxArrivals}), no entries of
  mean(output$serviceTimes)
  meanTPS(output$numInQueueT, output$numInQueueN) # compute time-averaged num in queue
  meanTPS(output$serverStatusT, output$serverStatusN) # compute server utilization
+
+ ############################################################################
+ # example of state-aware service functions:  parameters are matched by name
+ # and supplied with the current state of the simulation.  In the first 
+ # example, the service rate changes at time 500; in the second example,
+ # the service rate changes when the queue length surpasses a threshold.
+ svcByTime <- function(time) {
+     rate <- if (time < 500) 1.25 else 1.5
+     return(vexp(1, rate = rate, stream = 2))
+ }
+ output <- ssq(maxTime = 1000, seed = 54321, serviceFcn = svcByTime,
+               saveAllStats = TRUE, saveStartTimes = TRUE, showOutput = FALSE)
+ mean(output$serviceTimes[output$startTimes <  500])  # near 1/1.25
+ mean(output$serviceTimes[output$startTimes >= 500])  # near 1/1.5
+
+ svcByQueueLength <- function(numInQueue) {
+     rate <- if (numInQueue > 5) 2 else 10/9
+     return(vexp(1, rate = rate, stream = 2))
+ }
+ output1 <- ssq(maxArrivals = 500, seed = 54321, serviceFcn = NULL,
+                saveAllStats = TRUE, showOutput = FALSE)
+ output2 <- ssq(maxArrivals = 500, seed = 54321, 
+                serviceFcn = svcByQueueLength, saveAllStats = TRUE, 
+                showOutput = FALSE)
+ mean(output1$waitTimes)  # no change in service rate
+ mean(output2$waitTimes)  # change in service rate due to queue length
 
  ############################################################################
  # example to show use of (simple) trace data for arrivals and service times;

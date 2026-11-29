@@ -24,6 +24,15 @@
   of the simulation.  `waitTimes` and `serviceTimes` likewise include a job
   still in service.  See the new help sections on indexing.
 * `ssq` now accepts `seed = 1`, consistent with `msq`.
+* `ssq` interarrival and service functions may now have parameters named
+  `time`, `numInSystem`, `numInQueue`, and `numRejections` (with several
+  aliases, e.g., `t`), which `ssq` fills with the current state of the
+  simulation.  This allows, for example, a service rate that changes over time
+  or with the length of the queue.  Functions with no parameters work as
+  before.  A function with a required parameter that is not one of these names
+  now gives an error when `ssq` starts; previously its first parameter received
+  the number in the system regardless of its name.  See the new help section on
+  state-aware functions.
 * `msq` and `ssq` job-viewing output (animation) now handles rejected and
   queued jobs, and lists interarrival time before arrival time.
 * Clarified in the `ssq` and `msq` documentation that arrivals rejected
