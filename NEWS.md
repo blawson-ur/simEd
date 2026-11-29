@@ -13,6 +13,19 @@
   for jobs still in service when the simulation ended; `avgSojourn` is
   computed over completed jobs only.  `waitTimes` and `serviceTimes` likewise
   include jobs still in service.  See the new help sections on indexing.
+* `ssq` now returns `customerRejections` and, via new parameters
+  `saveRejected` and `saveStartTimes`, vectors `rejected` (one entry per
+  arrival) and `startTimes` (one entry per job that began service), matching
+  `msq`.
+* `ssq` `sojournTimes` now has one entry per job that began service, with `NA`
+  for a job still in service when the simulation ended; `avgSojourn` is
+  computed over completed jobs only.  Corrected `avgSojourn`, which was wrong
+  (equal to the first job's sojourn time) when no jobs had departed by the end
+  of the simulation.  `waitTimes` and `serviceTimes` likewise include a job
+  still in service.  See the new help sections on indexing.
+* `ssq` now accepts `seed = 1`, consistent with `msq`.
+* `msq` and `ssq` job-viewing output (animation) now handles rejected and
+  queued jobs, and lists interarrival time before arrival time.
 * Clarified in the `ssq` and `msq` documentation that arrivals rejected
   because the system is full still count toward `maxArrivals`.
 

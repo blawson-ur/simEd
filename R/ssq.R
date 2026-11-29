@@ -39,6 +39,13 @@
 #'    function for generating service times for queue simulation.
 #'    Default value (\code{NA}) will result in use of default service function
 #'    based on \code{serviceType}.  See examples.
+#' @param saveRejected
+#'    if \code{TRUE}, returns a logical vector (one entry per arrival) indicating
+#'    which arrivals were rejected because the system was full
+#'    (see \code{maxInSystem}); see the section on indexing of returned vectors
+#' @param saveStartTimes
+#'    if \code{TRUE}, returns a vector of the times at which each job that
+#'    began service did so; see the section on indexing of returned vectors
 #' @param animate
 #'    logical; if \code{FALSE}, no animation plots will be shown.
 #' @param showQueue
@@ -64,6 +71,63 @@
 #' @keywords utilities
 #' @concept  queueing
 #'
+#' @section Additional values returned by \code{ssq}:
+#'    In addition to the values described under Value, the list returned by
+#'    \code{ssq} also contains
+#'    \itemize{
+#'      \item the number of arrivals rejected because the system was full
+#'          (\code{customerRejections}). This is always zero when
+#'          \code{maxInSystem} is infinite.
+#'      \item when requested via \code{saveRejected}, a logical vector
+#'          (\code{rejected}) with \code{TRUE} for each rejected arrival; and
+#'      \item when requested via \code{saveStartTimes}, a vector of times at
+#'          which jobs began service (\code{startTimes}).
+#'    }
+#'
+#' @section Indexing of returned per-job vectors:
+#'    The per-job vectors returned by \code{ssq} are indexed in one of two ways,
+#'    and the two are the same only when no arrivals are rejected.
+#'    \itemize{
+#'      \item \emph{Per arrival} (one entry for every arrival, including
+#'          rejected arrivals, and therefore of length \code{customerArrivals}):
+#'          \code{interarrivalTimes} and \code{rejected}.
+#'      \item \emph{Per job that began service} (rejected arrivals are omitted,
+#'          and entries appear in order of acceptance, which, because the queue
+#'          is FIFO, is also the order in which jobs started service):
+#'          \code{startTimes}, \code{waitTimes}, \code{serviceTimes}, and
+#'          \code{sojournTimes}.  These vectors all have the same length,
+#'          which is at most the number of arrivals minus the number of
+#'          rejections: accepted jobs still waiting in the queue when the
+#'          simulation ends have not started service and so do not appear.
+#'    }
+#'    Consequently, the \eqn{i}th entry of \code{waitTimes} (for example)
+#'    describes the \eqn{i}th \emph{accepted} job, not necessarily the \eqn{i}th
+#'    arrival.  If \code{rejected} has been saved, the arrival number of the
+#'    jobs corresponding to \code{waitTimes} is
+#'    \code{which(!rejected)[seq_along(waitTimes)]}; see the examples.
+#'
+#' @section Job still in service when the simulation ends:
+#'    If the simulation ends (via \code{maxTime} or \code{maxDepartures}) while
+#'    a job is in service, that job has already been assigned a start time,
+#'    wait time, and service time, and therefore appears in \code{startTimes},
+#'    \code{waitTimes}, and \code{serviceTimes}.  Because it has not completed
+#'    service, its entry in \code{sojournTimes} is \code{NA} (even though in an
+#'    event-driven setting the sojourn time and completion time are known).
+#'    Users should therefore handle \code{NA} values when working with
+#'    \code{sojournTimes}, e.g., by removing them via
+#'    \code{sojournTimes[!is.na(sojournTimes)]}, or by using \code{na.rm = TRUE}
+#'    in functions that accept it.  The summary statistics are computed as
+#'    follows:
+#'    \itemize{
+#'      \item \code{avgWait} averages the wait times of all jobs that began
+#'          service (completed or not);
+#'      \item \code{avgSojourn} averages the sojourn times of only those jobs
+#'          that completed service by the end of the simulation.
+#'    }
+#'    When the simulation ends because all arrivals have been processed
+#'    and the system has emptied (e.g., via \code{maxArrivals}), no entries of
+#'    \code{sojournTimes} are \code{NA}.
+#'
 #' @examples
 #'  # process 100 arrivals, R-provided seed (via NULL seed)
 #'  ssq(100, NULL)
@@ -82,6 +146,24 @@
 #'  sum(output1$sojournTimes != output3$sojournTimes) # should be zero
 #'  sum(output2$sojournTimes != output4$sojournTimes) # should be zero
 #'
+#'  ############################################################################
+#'  # example to show indexing of returned vectors when arrivals are rejected
+#'  # (finite capacity); interarrivalTimes and rejected have one entry per
+#'  # arrival, whereas waitTimes, serviceTimes, etc. have one entry per accepted
+#'  # job that began service.  Stopping on maxTime can leave a job still in
+#'  # service, whose sojournTime is NA.
+#'  output <- ssq(maxTime = 20, seed = 1234, maxInSystem = 3,
+#'                saveAllStats = TRUE, showOutput = FALSE)
+#'  output$customerArrivals; output$customerRejections
+#'  length(output$interarrivalTimes)  # one per arrival
+#'  length(output$waitTimes)          # one per job that began service
+#'  arrivalNum <- which(!output$rejected)[seq_along(output$waitTimes)]
+#'  cbind(arrivalNum, wait = output$waitTimes, sojourn = output$sojournTimes)
+#'  # remove the NA sojourn times (jobs not yet completed) before further analysis
+#'  sojourns <- output$sojournTimes[!is.na(output$sojournTimes)]
+#'  mean(sojourns)  # equals output$avgSojourn
+#'
+#'  ############################################################################
 #'  myArrFcn <- function() { vexp(1, rate = 1/4, stream = 1)  }  # mean is 4
 #'  mySvcFcn <- function() { vgamma(1, shape = 1, rate = 0.3) }  # mean is 3.3
 #'
@@ -199,7 +281,9 @@ ssq <- function(maxArrivals           = Inf,
                 maxEventsPerSkyline   = 15,
                 saveAllStats          = FALSE,
                 saveInterarrivalTimes = FALSE,
-                saveServiceTimes      = FALSE,
+                saveRejected          = FALSE,
+                saveStartTimes        = FALSE, # add 28 Nov 2026
+                saveServiceTimes      = FALSE, # add 28 Nov 2026
                 saveWaitTimes         = FALSE,
                 saveSojournTimes      = FALSE,
                 saveNumInQueue        = FALSE,
@@ -262,7 +346,7 @@ ssq <- function(maxArrivals           = Inf,
   #############################################################################
   # Do parameter checking and handling; stop execution or warn if erroneous
   #############################################################################
-  checkVal(seed,                "i", minex = 1, na = TRUE, null = TRUE)
+  checkVal(seed,                "i", minex = 0, na = TRUE, null = TRUE)
   checkVal(maxTime,                  minex = 0)
   checkVal(maxArrivals,         "i", minex = 0)
   checkVal(maxDepartures,       "i", minex = 0)
@@ -274,6 +358,8 @@ ssq <- function(maxArrivals           = Inf,
   
   checkVal(saveAllStats,          "l")
   checkVal(saveInterarrivalTimes, "l")
+  checkVal(saveRejected,          "l")
+  checkVal(saveStartTimes,        "l")
   checkVal(saveServiceTimes,      "l")
   checkVal(saveWaitTimes,         "l")
   checkVal(saveSojournTimes,      "l")
@@ -283,6 +369,8 @@ ssq <- function(maxArrivals           = Inf,
   
   if (saveAllStats) {
     saveInterarrivalTimes <- TRUE
+    saveRejected          <- TRUE
+    saveStartTimes        <- TRUE
     saveServiceTimes      <- TRUE
     saveWaitTimes         <- TRUE
     saveSojournTimes      <- TRUE
@@ -653,14 +741,12 @@ ssq <- function(maxArrivals           = Inf,
     # list of vectors, one entry per customer, optionally returned on exit
     jobs <- list(
       arrTimes     = rep(NA, numEntries),  # arrival time of customer i
+      rejected     = rep(NA, numEntries),  # bgl 28 Nov 2026
       intArrTimes  = rep(NA, numEntries),  # interarrival time of customer i
+      startTimes   = rep(NA, numEntries),  # bgl 28 Nov 2026: start time of customer i
       waitTimes    = rep(NA, numEntries),  # wait time of customer i
       serviceTimes = rep(NA, numEntries),  # service time of customer i
-#      sojournTimes = rep(NA, numEntries),  # service time of customer i
-#^(1)
-      #currState    = rep("pending",  numEntries))
       currState     = if (!animate) NULL else rep("pending",  numEntries)
-#^(2)
     )
     
     # for storing system-state changes: times and corresponding num in sys
@@ -668,7 +754,6 @@ ssq <- function(maxArrivals           = Inf,
     numsInSys   <- rep(NA, numEntries)    # corresponding number in system
 #    numsInQue   <- rep(NA, numEntries)    # corresponding number in system
 #    numsInSvr   <- rep(NA, numEntries)    # corresponding number in system
-#^(2)
     
     timesPos    <- 0                      # track where to place in times, nums
     svrPos      <- 0                      # track where to place in timesServer, numsServer
@@ -710,13 +795,11 @@ ssq <- function(maxArrivals           = Inf,
         numsInSys <<- resize(numsInSys)
         #numsInQue <<- resize(numsInQue)
         #numsInSvr <<- resize(numsInSvr)
-#^(2)
       }
       times    [timesPos] <<- t
       numsInSys[timesPos] <<- n
       #numsInQue[timesPos] <<- max(0, n - numServers)
       #numsInSvr[timesPos] <<- min(numServers, n)
-#^(2)
     }
       
     # Sets current server state
@@ -735,42 +818,44 @@ ssq <- function(maxArrivals           = Inf,
     SetJobState_Arrival <- function(a, r, state, i = numArrivals + 1)
     {
       if (i > length(jobs$arrTimes))    jobs$arrTimes    <<- resize(jobs$arrTimes)
+      if (i > length(jobs$rejected))    jobs$rejected    <<- resize(jobs$rejected)
       if (i > length(jobs$intArrTimes)) jobs$intArrTimes <<- resize(jobs$intArrTimes)
       #if (i > length(jobs$currState))   jobs$currState   <-  resize(jobs$currState)
       if (animate && i > length(jobs$currState)) {
           jobs$currState   <-  resize(jobs$currState)
       }
-#^(4)
         
       ## Double jobImage to facilitate job images
       if (animate && !is.na(jobImage) && length(currSystem) > length(picType))
         picType <<- c(picType, picType)
-#^(3)
         
       jobs$arrTimes   [i] <<- a
       jobs$intArrTimes[i] <<- r
       #jobs$currState  [i] <<- state
       if (animate) jobs$currState[i] <<- state
-#^(2)
+      # bgl 28 Nov 2026
+      if (state == "dropped") {
+        jobs$rejected[i] <<- TRUE
+      } else{
+        jobs$rejected[i] <<- FALSE
+      }
     }
       
     # Sets service & completion times, updates job state, and ups counts
-    SetJobState_Service  <- function(w, s, state, i = numStarted + 1) 
+    SetJobState_Service  <- function(start_t, w, s, state, i = numStarted + 1) 
     {
+      if (i > length(jobs$startTimes))
+          jobs$startTimes    <<- resize(jobs$startTimes)
       if (i > length(jobs$waitTimes))
           jobs$waitTimes     <<- resize(jobs$waitTimes)
       if (i > length(jobs$serviceTimes))
           jobs$serviceTimes  <<- resize(jobs$serviceTimes)
-      #if (i > length(jobs$sojournTimes))
-      #   jobs$sojournTimes  <<- resize(jobs$sojournTimes)
-#^(1)
+
+      jobs$startTimes   [i]  <<- start_t
       jobs$waitTimes    [i]  <<- w
       jobs$serviceTimes [i]  <<- s
-      #jobs$sojournTimes [i]  <<- w + s
-#^(1)
       #jobs$currState    [i]  <<- state
       if (animate) jobs$currState[i] <<- state
-#^(2)
     }
     ####################################################################
     
@@ -789,22 +874,47 @@ ssq <- function(maxArrivals           = Inf,
                 " e.g., 'job 5'")
       else if (job.num > numArrivals)
         message("\t", sym$alert, " Job ", job.num, " has not yet arrived")
+      else if (data$rejected[job.num]) 
+      {
+        message("\tViewing Job ", job.num)
+        message("\t ", sym$bullet, " Interarrival Time = ", 
+            format(round(data$intArrTimes[job.num],  3), nsmall = 3))
+        message("\t ", sym$bullet, " Arrival Time      = ", 
+            format(round(data$arrTimes[job.num],     3), nsmall = 3))
+        message("\t ", sym$bullet, " (job rejected -- system full)")
+      } 
       else {
         message("\tViewing Job ", job.num)
-        message("\t ", sym$bullet, " Arrival Time      = ", 
-            format(round(data$arrTimes[job.num],      3), nsmall = 3))
         message("\t ", sym$bullet, " Interarrival Time = ", 
             format(round(data$intArrTimes[job.num],   3), nsmall = 3))
-        message("\t ", sym$bullet, " Wait Time         = ", 
-            format(round(data$waitTimes[job.num],     3), nsmall = 3))
-        message("\t ", sym$bullet, " Service Time      = ", 
-            format(round(data$serviceTimes[job.num],  3), nsmall = 3))
-        sojourn_   = data$waitTimes[job.num] + data$serviceTimes[job.num]
-        message("\t ", sym$bullet, " Sojourn Time      = ",
-            format(round(sojourn_, 3), nsmall = 3))
-        departure_ = data$arrTimes[job.num] + sojourn_
-        message("\t ", sym$bullet, " Departure Time    = ",
-            format(round(departure_, 3), nsmall = 3))
+        message("\t ", sym$bullet, " Arrival Time      = ", 
+            format(round(data$arrTimes[job.num],      3), nsmall = 3))
+        # because of potential rejections, the index into starts,
+        #   waits, services is not job.num, but rather the current
+        #   job.num minus the number that were previously rejected
+        #   (or equivalently the number of earlier non-rejected + 1)
+        idx <- sum(!data$rejected[1:job.num])
+        if (idx > numStarted)
+        {
+            message("\t ", sym$bullet, " (job queued but not started)")
+        } 
+        else 
+        {
+            message("\t ", sym$bullet, " Start Time        = ",
+                format(round(data$startTimes[idx],       3), nsmall = 3))
+            message("\t ", sym$bullet, " Wait Time         = ", 
+                format(round(data$waitTimes[idx],        3), nsmall = 3))
+            message("\t ", sym$bullet, " Service Time      = ", 
+                format(round(data$serviceTimes[idx],     3), nsmall = 3))
+            sojourn_   = data$waitTimes[idx] + data$serviceTimes[idx]
+            message("\t ", sym$bullet, " Sojourn Time      = ",
+                format(round(sojourn_, 3), nsmall = 3))
+            #departure_ = data$arrTimes[job.num] + sojourn_
+            departure_ = data$startTimes[idx] + data$serviceTimes[idx]
+            extra <- if (departure_ > t.current) " (future)" else ""
+            message("\t ", sym$bullet, " Departure Time    = ",
+                format(round(departure_, 3), nsmall = 3), extra)
+        }
       }
     }
     
@@ -841,7 +951,6 @@ ssq <- function(maxArrivals           = Inf,
         )
 
         return(updatedPauseData)
-#^(14)
     }
     ##############################################################################
     
@@ -928,7 +1037,6 @@ ssq <- function(maxArrivals           = Inf,
           #numsInSvr  = numsInSvr,
           numsInQue  = sapply(numsInSys, function(num) max(0, num - 1)),
           numsInSvr  = ifelse(numsInSys > 0, 1, 0),
-#^(4)
           rangePlot  = rangePlot,
           rangeAll   = c(1, timesPos),
           show       = c(showSkylineSystem,
@@ -997,7 +1105,7 @@ ssq <- function(maxArrivals           = Inf,
           # Add new arrival statistics into jobs list
           SetJobState_Arrival(a = t.current, r = currIar, state = "queued")
           numArrivals <- numArrivals + 1
-#^(1)
+
           numInSystem <- numInSystem + 1
           currSystem  <- append(currSystem, numArrivals)
           
@@ -1034,9 +1142,9 @@ ssq <- function(maxArrivals           = Inf,
             serverCal$state <<- 1 # INDICATE SERVER IS BUSY
             
             # Add service time/wait time statistics for current element in queue
-            SetJobState_Service(w = 0, s = currSvc, "in service")
+            SetJobState_Service(start_t = t.current, w = 0, s = currSvc, "in service")
             numStarted <- numStarted + 1
-#^(1)
+
             # Update timesServer and numsServer to reflect current time state
             SetSvrState(t.current, 1)
           }
@@ -1046,9 +1154,8 @@ ssq <- function(maxArrivals           = Inf,
           # Add new rejection statistics into jobs list
           SetJobState_Arrival(a = t.current, r = currIar, state = "dropped")
           numArrivals <- numArrivals + 1
-#^(1)          
-          numRejects <- numRejects + 1
-          newDropped <- numArrivals
+          numRejects  <- numRejects + 1
+          newDropped  <- numArrivals
 
           # see comment above RE having moved this...
           currIar  <- interarrivalFcn(numInSystem, as_list = FALSE)
@@ -1079,7 +1186,7 @@ ssq <- function(maxArrivals           = Inf,
         
         #jobs$currState[currSystem[1]] <- "served"
         if (animate) jobs$currState[currSystem[1]] <- "served"
-#^(2)
+
         newServed <- currSystem[ 1]
         currSystem <- currSystem[-1]
         
@@ -1095,10 +1202,17 @@ ssq <- function(maxArrivals           = Inf,
           serverCal$time <<- t.current + currSvc   # Update server calendar
           
           # Update wait times and service times for next element to be serviced
-          SetJobState_Service(w = t.current - jobs$arrTimes[currSystem[1]], 
-                              s = currSvc, "in service")
+          SetJobState_Service(
+            start_t = t.current,
+            # unlike for msq (where order of arrival does not correspond to 
+            # order of completion), we can use arrival times rather
+            # than entry times here, w/ index by arrival (currSystem[1])
+            w = t.current - jobs$arrTimes[currSystem[1]], 
+            s = currSvc, 
+            state = "in service"
+          )
           numStarted <- numStarted + 1
-#^(1)
+
           # Update server values to reflect departure
           SetSvrState(t.current, 1)
         }
@@ -1175,31 +1289,35 @@ ssq <- function(maxArrivals           = Inf,
     # "growing" per-customer vectors may leave NA values at ends -- remove them
     jobs$arrTimes     <- jobs$arrTimes     [!is.na(jobs$arrTimes)]
     jobs$intArrTimes  <- jobs$intArrTimes  [!is.na(jobs$intArrTimes)]
+    jobs$rejected     <- jobs$rejected     [!is.na(jobs$rejected)]
+    jobs$startTimes   <- jobs$startTimes   [!is.na(jobs$startTimes)]
     jobs$waitTimes    <- jobs$waitTimes    [!is.na(jobs$waitTimes)]
-#    jobs$sojournTimes <- jobs$sojournTimes [!is.na(jobs$sojournTimes)]
-#^(1)
     jobs$serviceTimes <- jobs$serviceTimes [!is.na(jobs$serviceTimes)]
     
     times       <- times       [!is.na(times)]
     numsInSys   <- numsInSys   [!is.na(numsInSys)]
     #numsInQue   <- numsInQue   [!is.na(numsInQue)]
     #numsInSvr   <- numsInSvr   [!is.na(numsInSvr)]
-#^(2)
     timesServer <- timesServer [!is.na(timesServer)]
     numsServer  <- numsServer  [!is.na(numsServer)]
+
+    # 27 Nov 2026: track only those fully completed service by sim end;
+    #   those started but not completed will have an NA sojourn time
+    departed <- (jobs$startTimes + jobs$serviceTimes) <= t.current
     
     # if there is a job still in service at the end of the simulation, it will
     # have received a wait time and a service time, but we should not include
     # its (automatically computed, via the sum below) sojourn time, as the job
     # has not actually completed service
-    jobs$sojournTimes <- (jobs$waitTimes + jobs$serviceTimes)[1:numDepartures]
+    jobs$sojournTimes <- (jobs$waitTimes + jobs$serviceTimes)
+    jobs$sojournTimes[!departed] <- NA
     
     avgWait     <- mean(jobs$waitTimes)
-    avgSojourn  <- mean(jobs$sojournTimes)
+    #avgSojourn  <- mean(jobs$sojournTimes)
+    avgSojourn  <- mean(jobs$sojournTimes[departed]) # include only departed
+
     avgNumInSys <- meanTPS(times, numsInSys)
     util        <- meanTPS(timesServer, numsServer)
-    #avgNumInQue <- meanTPS(times, numsInQue)
-#^(1)
     
     # note that numsQueue will potentially have adjacent zero entries, e.g.,
     # when the system toggles back and forth b/w 1 and 0 in the system;
@@ -1214,7 +1332,6 @@ ssq <- function(maxArrivals           = Inf,
 
     numsInSvr <- ifelse(numsInSys > 0, 1, 0)
     util      <- meanTPS(times, numsInSvr)
-#^(2)
     
     # make sure the default output is printed
     {
@@ -1223,6 +1340,8 @@ ssq <- function(maxArrivals           = Inf,
       printed <- paste(printed, numArrivals)
       printed <- paste(printed, "\n\n$customerDepartures\n[1]", sep = "")
       printed <- paste(printed, numDepartures)
+      printed <- paste(printed, "\n\n$customerRejections\n[1]", sep = "")
+      printed <- paste(printed, numRejects)
       printed <- paste(printed, "\n\n$simulationEndTime\n[1]", sep = "")
       printed <- paste(printed, round(min(t.current, maxTime), digits = 5))
       printed <- paste(printed, "\n\n$avgWait\n[1]", sep = "")
@@ -1242,6 +1361,7 @@ ssq <- function(maxArrivals           = Inf,
     # create a list of the output, to be returned to the user
     ssq <- list(customerArrivals   = numArrivals,
                 customerDepartures = numDepartures,
+                customerRejections = numRejects,
                 simulationEndTime  = min(t.current, maxTime),
                 avgWait            = avgWait,
                 avgSojourn         = avgSojourn,
@@ -1253,6 +1373,8 @@ ssq <- function(maxArrivals           = Inf,
     # _slightly_ different times than storing interarrivals when generated;
     # similar for having computed sojurns as waits + services above
     if (saveInterarrivalTimes) ssq$interarrivalTimes <- jobs$intArrTimes
+    if (saveRejected)          ssq$rejected          <- jobs$rejected
+    if (saveStartTimes)        ssq$startTimes        <- jobs$startTimes
     if (saveServiceTimes)      ssq$serviceTimes      <- jobs$serviceTimes
     if (saveWaitTimes)         ssq$waitTimes         <- jobs$waitTimes
     if (saveSojournTimes)      ssq$sojournTimes      <- jobs$sojournTimes

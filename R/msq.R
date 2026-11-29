@@ -303,7 +303,7 @@ msq <- function( maxArrivals           = Inf,
                  serviceType           = "M",
                  maxTime               = Inf,
                  maxDepartures         = Inf,
-                 maxInSystem            = Inf,
+                 maxInSystem           = Inf,
                  maxEventsPerSkyline   = 15,
                  saveAllStats          = FALSE,
                  saveInterarrivalTimes = FALSE,
@@ -1073,10 +1073,10 @@ msq <- function( maxArrivals           = Inf,
       else if (data$rejected[job.num]) 
       {
         message("\tViewing Job ", job.num)
-        message("\t ", sym$bullet, " Arrival Time      = ", 
-            format(round(data$arrTimes[job.num],     3), nsmall = 3))
         message("\t ", sym$bullet, " Interarrival Time = ", 
             format(round(data$intArrTimes[job.num],  3), nsmall = 3))
+        message("\t ", sym$bullet, " Arrival Time      = ", 
+            format(round(data$arrTimes[job.num],     3), nsmall = 3))
         message("\t ", sym$bullet, " (job rejected -- system full)")
       } 
       else 

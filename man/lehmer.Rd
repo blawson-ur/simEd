@@ -36,7 +36,8 @@ otherwise.  Ignored if animate is false.}
 mode, where the user is queried for input to progress.}
 }
 \value{
-the entire period from the PRNG cycle, as a vector of integers in \{1, m-1\} (or 0 if the sequence degenerates).
+the entire period from the PRNG cycle, as a vector of integers in
+\{1, m-1\} (or 0 if the sequence degenerates).
 }
 \description{
 This function animates the processes of a basic Lehmer
