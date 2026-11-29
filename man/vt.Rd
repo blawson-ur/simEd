@@ -105,7 +105,7 @@ and \eqn{V \sim \chi^2(\nu)}{V \sim \chi^2(df)}.
 \code{\link[=rt]{stats::rt}}
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }

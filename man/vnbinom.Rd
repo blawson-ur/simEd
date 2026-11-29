@@ -106,7 +106,7 @@ The mean is \eqn{\mu = n(1 - p)/p} and variance \eqn{n(1 - p)/p^2}
 \code{\link[=rnbinom]{stats::rnbinom}}
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }

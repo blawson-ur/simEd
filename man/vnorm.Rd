@@ -97,7 +97,7 @@ mean of the distribution and \eqn{\sigma} the standard deviation.
 \code{\link[=rnorm]{stats::rnorm}}
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }

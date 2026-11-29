@@ -117,7 +117,7 @@ which is approximately \eqn{\sigma}{\sigma} when small
 \code{\link[=rlnorm]{stats::rlnorm}}
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }

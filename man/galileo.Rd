@@ -51,7 +51,7 @@ noticeably faster when \code{showProgress} is set to \code{FALSE}.
 
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }

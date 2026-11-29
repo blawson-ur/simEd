@@ -6,7 +6,7 @@
 \alias{simEd}
 \title{\packageTitle{simEd}}
 \description{
-Contains various functions to be used for simulation education, including simple Monte Carlo simulation functions, queueing simulation functions, variate generation functions capable of producing independent streams and antithetic variates, functions for illustrating random variate generation for various discrete and continuous distributions, and functions to compute time-persistent statistics. Also contains functions for visualizing: event-driven details of a single-server queue model; a Lehmer random number generator; variate generation via acceptance-rejection; and of generating a non-homogeneous Poisson process via thinning. Also contains two queueing data sets (one fabricated, one real-world) to facilitate input modeling. More details on the use of these functions can be found in Lawson and Leemis (2015) \doi{10.1109/WSC.2017.8248124}, in Kudlay, Lawson, and Leemis (2020) \doi{10.1109/WSC48552.2020.9384010}, and in Lawson and Leemis (2021) \doi{10.1109/WSC52266.2021.9715299}.
+Contains various functions to be used for simulation education, including simple Monte Carlo simulation functions, queueing simulation functions, variate generation functions capable of producing independent streams and antithetic variates, functions for illustrating random variate generation for various discrete and continuous distributions, functions to compute time-persistent statistics, and the oBatch algorithm for constructing batching-based confidence intervals. Also contains functions for visualizing: event-driven details of a single-server queue model; a Lehmer random number generator; variate generation via acceptance-rejection; and of generating a non-homogeneous Poisson process via thinning. Also contains two queueing data sets (one fabricated, one real-world) to facilitate input modeling. More details on the use of these functions can be found in Lawson and Leemis (2015) \doi{10.1109/WSC.2017.8248124}, in Kudlay, Lawson, and Leemis (2020) \doi{10.1109/WSC48552.2020.9384010}, in Lawson and Leemis (2021) \doi{10.1109/WSC52266.2021.9715299}, and in Chiang, Lawson, Leemis, and Pasupathy (2026).
 
 \packageDescription{simEd}
 
@@ -109,11 +109,13 @@ this package.
 }
 
 \author{
-\strong{Maintainer}: Barry Lawson \email{blawson@bates.edu} [copyright holder]
+\strong{Maintainer}: Barry Lawson \email{blawson@richmond.edu} [copyright holder]
 
 Authors:
 \itemize{
+  \item Barry Lawson \email{blawson@richmond.edu} [copyright holder]
   \item Larry Leemis \email{leemis@math.wm.edu}
+  \item Raghu Pasupathy \email{pasupath@purdue.edu}
   \item Vadim Kudlay \email{vkudlay@nvidia.com}
 }
 

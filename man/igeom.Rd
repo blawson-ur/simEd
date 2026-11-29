@@ -230,7 +230,7 @@ that extends above this limit will have three dots appearing above it.
 \code{\link[=vunif]{simEd::vunif}}
 }
 \author{
-Barry Lawson (\email{blawson@bates.edu}), \cr
+Barry Lawson (\email{blawson@richmond.edu}), \cr
 Larry Leemis (\email{leemis@math.wm.edu}), \cr
 Vadim Kudlay (\email{vkudlay@nvidia.com})
 }
