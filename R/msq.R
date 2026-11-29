@@ -28,7 +28,7 @@
 ## Name            : msq.R (Multi-Server Queue)
 ## Author          : Barry Lawson & Larry Leemis & Vadim Kudlay
 ## Language        : R (part of simEd package)
-## Latest Revision : 13 Dec 2020
+## Latest Revision : 28 Nov 2026
 ## -------------------------------------------------------------------------
 #'
 #' Multi-Server Queue Simulation

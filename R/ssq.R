@@ -20,7 +20,7 @@
 ## Name            : ssq.R  (single server queue)
 ## Authors         : Barry Lawson, Larry Leemis, & Vadim Kudlay
 ## Language        : R (part of simEd package)
-## Latest Revision : 13 Dec 2020
+## Latest Revision : 28 Nov 2026
 ## -------------------------------------------------------------------------
 #'
 #' Single-Server Queue Simulation
