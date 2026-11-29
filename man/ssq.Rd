@@ -276,7 +276,7 @@ and the system has emptied (e.g., via \code{maxArrivals}), no entries of
 A user-supplied \code{interarrivalFcn} or \code{serviceFcn} may have no
 parameters (e.g., \code{function() vexp(1, rate = 2, stream = 1)}) or may
 have one or more parameters whose names correspond to the current state
-of the simulation. \code{ssq} matches parameters by recoginized name (see
+of the simulation. \code{ssq} matches parameters by recognized name (see
 below) and supplies the current value of each, so a function need include
 only those parameters it needs/uses, in any order.  The recognized names
 (aliases are equivalent) are
@@ -302,6 +302,7 @@ triggering event has been processed:
 \item \code{interarrivalFcn} is called once at time 0 (to initiate the
 simulation calendar) and again each time an arrival is processed, to
 generate the interarrival time corresponding to the \emph{next}
+arrival.  Here \code{time} is the time of the arrival just processed;
 \code{numInSystem} includes that arrival unless it was rejected;
 and \code{numRejections} includes if that processed arrival was
 rejected.
