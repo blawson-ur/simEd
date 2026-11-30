@@ -1405,7 +1405,7 @@ ssq <- function(maxArrivals           = Inf,
     # its (automatically computed, via the sum below) sojourn time, as the job
     # has not actually completed service
     jobs$sojournTimes <- (jobs$waitTimes + jobs$serviceTimes)
-    #jobs$sojournTimes[!departed] <- NA  # commented out, comment above is moot
+    #jobs$sojournTimes[!departed] <- NA  # removing, so comment above is moot
     
     avgWait     <- mean(jobs$waitTimes[departed])
     #avgSojourn  <- mean(jobs$sojournTimes)

@@ -2922,12 +2922,15 @@ ssqvis <- function(
     # "growing" per-customer vectors may leave NA values at ends -- remove them
     jobs$arrTimes     <- jobs$arrTimes     [!is.na(jobs$arrTimes)]
     jobs$intArrTimes  <- jobs$intArrTimes  [!is.na(jobs$intArrTimes)]
+    jobs$intArrTimes  <- jobs$intArrTimes  [seq_len(numArrivals)] # ssq differs
     jobs$waitTimes    <- jobs$waitTimes    [!is.na(jobs$waitTimes)]
     jobs$serviceTimes <- jobs$serviceTimes [!is.na(jobs$serviceTimes)]
     if (numDepartures > 0) 
     {
-        jobs$arrTimes     <- jobs$arrTimes    [1:numDepartures]
-        jobs$intArrTimes  <- jobs$intArrTimes [1:numDepartures]
+        # 29 Nov 2026 -- arrivals & interarrivals no longer tied to 
+        #   departed jobs, consistent with ssq & msq
+        #jobs$arrTimes     <- jobs$arrTimes    [1:numDepartures]
+        #jobs$intArrTimes  <- jobs$intArrTimes [1:numDepartures]
         jobs$waitTimes    <- jobs$waitTimes   [1:numDepartures]
         jobs$serviceTimes <- jobs$serviceTimes[1:numDepartures]
     }
