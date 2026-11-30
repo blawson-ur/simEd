@@ -1,5 +1,9 @@
 # simEd (development version)
 
+* Added `oBatch`, which computes a point estimate and an overlapping-batch
+  confidence interval for the mean or a quantile of a (possibly autocorrelated)
+  output sequence, such as the wait times returned by `ssq` or `msq`, following
+  Su, Pasupathy, Yeh, and Glynn (2024).
 * Renamed the values returned by `ssq`, `msq`, and `ssqvis`:
   `customerArrivals` is now `numArrivals` and `customerDepartures` is now
   `numDepartures`, for consistency with `numRejections`.  User code that uses
