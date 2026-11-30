@@ -4,6 +4,16 @@
   confidence interval for the mean or a quantile of a (possibly autocorrelated)
   output sequence, such as the wait times returned by `ssq` or `msq`, following
   Su, Pasupathy, Yeh, and Glynn (2024).
+* Added `iNHPP`, which visualizes the generation of event times from a
+  non-homogeneous Poisson process by inversion of the cumulative intensity
+  function.  The intensity function is a piecewise-linear `data.frame` of up to
+  25 points (the first time sets the left end of the time axis).  The three
+  plots show the intensity function, the inversion of unit-rate Poisson process
+  event times across the cumulative intensity function, and the stair-step
+  realizations against the cumulative intensity function.  Up to five
+  realizations can be generated (the most recent drawn thicker in `sampleColor`
+  and the earlier ones each in a different colorblind-friendly color), with the
+  usual `plotDelay` interactive, timed, or final-only display.
 * Renamed the values returned by `ssq`, `msq`, and `ssqvis`:
   `customerArrivals` is now `numArrivals` and `customerDepartures` is now
   `numDepartures`, for consistency with `numRejections`.  User code that uses

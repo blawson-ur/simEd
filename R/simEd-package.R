@@ -111,10 +111,10 @@
 #'
 #' @importFrom graphics  
 #'  axis  clip    curve  hist      lines      mtext  par
-#'  plot  points  rect   segments  strheight  text   title   rasterImage
+#'  plot  points  rect   segments  strheight  strwidth  text   title   rasterImage
 #'
 #' @importFrom grDevices 
-#'  col2rgb   rgb      pdf.options
+#'  col2rgb   convertColor  rgb      pdf.options
 #'  dev.list  dev.new  dev.size     dev.off
 #'
 #' @importFrom methods  
