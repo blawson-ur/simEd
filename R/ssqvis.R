@@ -2989,9 +2989,9 @@ ssqvis <- function(
     # make sure the default output is printed
     {
       printed <- ""
-      printed <- paste(printed, "$customerArrivals\n[1]", sep = "")
+      printed <- paste(printed, "$numArrivals\n[1]", sep = "")
       printed <- paste(printed, numArrivals)
-      printed <- paste(printed, "\n\n$customerDepartures\n[1]", sep = "")
+      printed <- paste(printed, "\n\n$numDepartures\n[1]", sep = "")
       printed <- paste(printed, numDepartures)
       printed <- paste(printed, "\n\n$simulationEndTime\n[1]", sep = "")
       printed <- paste(printed, round(min(currTime, maxTime), digits = 5))
@@ -3010,8 +3010,8 @@ ssqvis <- function(
     }
 
     # create a list of the output, to be returned to the user
-    ssq <- list(customerArrivals   = numArrivals,
-                customerDepartures = numDepartures,
+    ssq <- list(numArrivals        = numArrivals,
+                numDepartures      = numDepartures,
                 simulationEndTime  = min(currTime, maxTime),
                 avgWait            = avgWait,
                 avgSojourn         = avgSojourn,

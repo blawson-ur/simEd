@@ -28,12 +28,13 @@
 #' @param saveInterarrivalTimes
 #'    if \code{TRUE}, returns a vector of all interarrival times generated
 #' @param saveServiceTimes
-#'    if \code{TRUE}, returns a vector of all service times generated
+#'    if \code{TRUE}, returns a vector of the service times of the completed jobs
 #' @param saveWaitTimes
-#'    if \code{TRUE}, returns a vector of all wait times (in the queue) generated
+#'    if \code{TRUE}, returns a vector of the wait times (in the queue) of the
+#'    completed jobs
 #' @param saveSojournTimes
-#'    if \code{TRUE}, returns a vector of all sojourn times (time spent in the system)
-#'    generated
+#'    if \code{TRUE}, returns a vector of the sojourn times (time spent in the
+#'    system) of the completed jobs
 #' @param saveNumInQueue
 #'    if \code{TRUE}, returns a vector of times and a vector of counts for whenever
 #'    the number in the queue changes
@@ -90,8 +91,8 @@
 #' @returns
 #'  The function returns a list containing:
 #'    \itemize{
-#'      \item the number of arrivals to the system (\code{customerArrivals}),
-#'      \item the number of customers processed (\code{customerDepartures}),
+#'      \item the number of arrivals to the system (\code{numArrivals}),
+#'      \item the number of customers processed (\code{numDepartures}),
 #'      \item the ending time of the simulation (\code{simulationEndTime}),
 #'      \item average wait time in the queue (\code{avgWait}),
 #'      \item average time in the system (\code{avgSojourn}),

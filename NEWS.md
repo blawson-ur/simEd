@@ -1,28 +1,37 @@
 # simEd (development version)
 
+* Renamed the values returned by `ssq`, `msq`, and `ssqvis`:
+  `customerArrivals` is now `numArrivals` and `customerDepartures` is now
+  `numDepartures`, for consistency with `numRejections`.  User code that uses
+  the old names will find `NULL` and should be updated.
 * Corrected `msq` for multiple servers: the job that completes service is now
   the one whose completion time is earliest (previously assumed to be the
   longest-resident job), and wait times are computed correctly when arrivals
   are rejected.
 * Corrected `msq` time-averaged number in queue and the queue/server skyline
   values, which previously assumed a single server.
-* `msq` now returns `customerRejections` and, via new parameters
+* `msq` now returns `numRejections` and, via new parameters
   `saveRejected` and `saveStartTimes`, vectors `rejected` (one entry per
-  arrival) and `startTimes` (one entry per job that began service).
-* `msq` `sojournTimes` now has one entry per job that began service, with `NA`
-  for jobs still in service when the simulation ended; `avgSojourn` is
-  computed over completed jobs only.  `waitTimes` and `serviceTimes` likewise
-  include jobs still in service.  See the new help sections on indexing.
-* `ssq` now returns `customerRejections` and, via new parameters
+  arrival) and `startTimes` (one entry per completed job).
+* `msq` `startTimes`, `waitTimes`, `serviceTimes`, `sojournTimes`, and
+  `serviceTimesPerServer`, and the averages `avgWait`, `avgSojourn`, and
+  `serverShare`, now include only jobs that completed service by the end of
+  the simulation, so these vectors have no `NA` values and all have length
+  `numDepartures`.  `interarrivalTimes` and `rejected` remain one entry
+  per arrival.  The arrival time of each completed job is
+  `startTimes - waitTimes`.  See the new help sections on indexing and on jobs
+  not completed.
+* `ssq` now returns `numRejections` and, via new parameters
   `saveRejected` and `saveStartTimes`, vectors `rejected` (one entry per
-  arrival) and `startTimes` (one entry per job that began service), matching
-  `msq`.
-* `ssq` `sojournTimes` now has one entry per job that began service, with `NA`
-  for a job still in service when the simulation ended; `avgSojourn` is
-  computed over completed jobs only.  Corrected `avgSojourn`, which was wrong
+  arrival) and `startTimes` (one entry per completed job).
+* `ssq` `startTimes`, `waitTimes`, `serviceTimes`, and `sojournTimes`, and the
+  averages `avgWait` and `avgSojourn`, now include only jobs that completed
+  service by the end of the simulation, so these vectors have no `NA` values
+  and all have length `numDepartures`.  `interarrivalTimes` and `rejected`
+  remain one entry per arrival.  Corrected `avgSojourn`, which was wrong
   (equal to the first job's sojourn time) when no jobs had departed by the end
-  of the simulation.  `waitTimes` and `serviceTimes` likewise include a job
-  still in service.  See the new help sections on indexing.
+  of the simulation; `avgWait` and `avgSojourn` are now `NaN` in that case.
+  See the new help sections on indexing and on jobs not completed.
 * `ssq` now accepts `seed = 1`, consistent with `msq`.
 * `ssq` and `msq` interarrival and service functions may now have parameters
   named `time`, `numInSystem`, `numInQueue`, and `numRejections` (with several
