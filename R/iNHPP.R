@@ -519,17 +519,23 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
             # when stepping, label the most recent inversion
             if (pauseData$plotDelay != 0)
             {
-                # in the margin above the plot, centered over the point just
-                # drawn on the horizontal axis (kept within the plotted
-                # range), on a white background
+                # centered over the dropped vertical line (kept within the
+                # plotted range, and clear of the "E" on the left axis), just
+                # above the CIF across the full width of the label (the CIF
+                # is nondecreasing, so its value at the right end of the
+                # label), on a white background; this may extend into the
+                # margin above the plot
                 lab    <- paste(round(E[j], 3), sym$arrow, round(Tt[j], 3))
                 labCex <- ScaleFont(15)
                 usr    <- par("usr")
                 halfW  <- strwidth(lab, cex = labCex) / 2
-                xc     <- min(max(Tt[j], usr[1] + halfW), usr[2] - halfW)
-                yb     <- usr[4] + 0.005 * (usr[4] - usr[3])
                 padX   <- 0.01 * (usr[2] - usr[1])
                 padY   <- 0.005 * (usr[4] - usr[3])
+                leftLim <- usr[1] + strwidth("E") + 2 * padX + halfW
+                xc     <- min(max(Tt[j], leftLim), usr[2] - halfW - padX)
+                yb     <- max(pwl$Lambda(min(xc + halfW + padX, toX)),
+                              E[j] + 0.06 * (usr[4] - usr[3])) +
+                          0.02 * (usr[4] - usr[3])
                 rect(xc - halfW - padX, yb - padY,
                      xc + halfW + padX,
                      yb + strheight(lab, cex = labCex) + padY,
