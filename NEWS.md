@@ -11,9 +11,10 @@
   plots show the intensity function, the inversion of unit-rate Poisson process
   event times across the cumulative intensity function, and the stair-step
   realizations against the cumulative intensity function.  Up to five
-  realizations can be generated (the most recent drawn thicker in `sampleColor`
+  realizations can be plotted (the most recent drawn thicker in `sampleColor`
   and the earlier ones each in a different colorblind-friendly color), with the
-  usual `plotDelay` interactive, timed, or final-only display.
+  usual `plotDelay` interactive, timed, or final-only display.  With
+  `plot = FALSE` there is no limit on the number of realizations.
 * Renamed the values returned by `ssq`, `msq`, and `ssqvis`:
   `customerArrivals` is now `numArrivals` and `customerDepartures` is now
   `numDepartures`, for consistency with `numRejections`.  User code that uses

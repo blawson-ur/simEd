@@ -35,7 +35,9 @@ constant rate; 8 rows for seven distinct periods within a day).  The default
 is a trapezoid, with rate rising from 0 to 2 over the first two time units,
 remaining at 2 for the next two, and falling back to 0 over the final two.}
 
-\item{numRealizations}{number of realizations of the process to generate, from 1 to 5.  Each
+\item{numRealizations}{number of realizations of the process to generate.  When plotting
+(\code{plot = TRUE}), from 1 to 5; when not plotting
+(\code{plot = FALSE}), any positive integer.  Each
 realization is generated in turn; the top two plots (see below) show only
 the most recent realization, while the bottom plot accumulates all of them:
 the most recent in \code{sampleColor} using a thicker line, and each of the
@@ -136,11 +138,13 @@ the unit-rate Poisson process event times (left vertical axis) to the
 event times of the non-homogeneous Poisson process (horizontal axis)
 for the current realization, and
 \item the third graph shows the stair-step ECIF of each realization (the
-current realization in the chosen sample color) against the CIF.
+current realization in the chosen sample color) against the CIF, with
+the event times of each realization as dots of the same color along
+the horizontal axis.
 }
-The title gives the expected number of events (the area under the intensity
-function) and the number of events realized in the current realization, and
-below the horizontal axis of each plot is the number of the current event.
+The subtitle gives the expected number of events (the area under the
+intensity function) and, for the current realization, the number of events
+realized so far out of the total number realized.
 All aspects of the generated realizations are output in red by default,
 which can be changed by specifying \code{sampleColor}.  The intensity
 function and the cumulative intensity function are output in gray by
@@ -172,13 +176,20 @@ times).
  # constant rate of 3 over 10 time units, with only the bottom two plots
  iNHPP(data.frame(x = c(0, 10), y = c(3, 3)), seed = 8675309, show = 3)
 
- # Seven different periods (eight points) across a day beginning at 8 am, 
+ # Seven different periods (eight points) across a day beginning at 8 am,
  # with no arrivals between 2 pm and 4 pm.  Generate three realizations,
  # first plotting only and then saving the times without plotting.
  day <- data.frame(x = c(8, 10, 12, 14, 16, 18, 20, 22),
                    y = c(1,  4,  2,  0,  0,  6,  3,  1))
  invisible(iNHPP(day, numRealizations = 3, seed = 8675309))
  times <- iNHPP(day, numRealizations = 3, seed = 8675309, plot = FALSE)
+
+ # many realizations without plotting (no limit on the number): a histogram
+ # of all the event times has the shape of the intensity function (here,
+ # scaled by the area under it, 8)
+ times <- unlist(iNHPP(numRealizations = 1000, seed = 8675309, plot = FALSE))
+ hist(times, breaks = seq(0, 6, by = 0.25), freq = FALSE, main = "", las = 1)
+ lines(c(0, 2, 4, 6), c(0, 2, 2, 0) / 8, lwd = 2, col = "red3")
 
 }
 \seealso{

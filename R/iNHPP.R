@@ -34,7 +34,9 @@
 #'  is a trapezoid, with rate rising from 0 to 2 over the first two time units,
 #'  remaining at 2 for the next two, and falling back to 0 over the final two.
 #' @param numRealizations
-#'  number of realizations of the process to generate, from 1 to 5.  Each
+#'  number of realizations of the process to generate.  When plotting
+#'  (\code{plot = TRUE}), from 1 to 5; when not plotting
+#'  (\code{plot = FALSE}), any positive integer.  Each
 #'  realization is generated in turn; the top two plots (see below) show only
 #'  the most recent realization, while the bottom plot accumulates all of them:
 #'  the most recent in \code{sampleColor} using a thicker line, and each of the
@@ -119,18 +121,20 @@
 #'  \itemize{
 #'    \item the first graph shows the intensity function (with small black dots
 #'        at the points defining it) and the event times of the current
-#'        realization,
+#'        realization as dots (of \code{sampleColor}) along the horizontal axis,
 #'    \item the second graph illustrates the inversion technique by
 #'        graphing the cumulative intensity function and the transformation of
 #'        the unit-rate Poisson process event times (left vertical axis) to the
 #'        event times of the non-homogeneous Poisson process (horizontal axis)
 #'        for the current realization, and
 #'    \item the third graph shows the stair-step ECIF of each realization (the 
-#'        current realization in the chosen sample color) against the CIF.
+#'        current realization in the chosen sample color) against the CIF, with
+#'        the event times of each realization as dots of the same color along
+#'        the horizontal axis.
 #'  }
-#'  The title gives the expected number of events (the area under the intensity
-#'  function) and the number of events realized in the current realization, and
-#'  below the horizontal axis of each plot is the number of the current event.
+#'  The subtitle gives the expected number of events (the area under the
+#'  intensity function) and, for the current realization, the number of events
+#'  realized so far out of the total number realized.
 #'  All aspects of the generated realizations are output in red by default,
 #'  which can be changed by specifying \code{sampleColor}.  The intensity
 #'  function and the cumulative intensity function are output in gray by
@@ -185,6 +189,13 @@
 #'  invisible(iNHPP(day, numRealizations = 3, seed = 8675309))
 #'  times <- iNHPP(day, numRealizations = 3, seed = 8675309, plot = FALSE)
 #'
+#'  # many realizations without plotting (no limit on the number): a histogram
+#'  # of all the event times has the shape of the intensity function (here,
+#'  # scaled by the area under it, 8)
+#'  times <- unlist(iNHPP(numRealizations = 1000, seed = 8675309, plot = FALSE))
+#'  hist(times, breaks = seq(0, 6, by = 0.25), freq = FALSE, main = "", las = 1)
+#'  lines(c(0, 2, 4, 6), c(0, 2, 2, 0) / 8, lwd = 2, col = "red3")
+#'
 #' @export
 ################################################################################
 iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
@@ -224,9 +235,13 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
 
     pwl <- MakePWLIntensity(intensityFcn, maxIntensityPoints)  # validates too
 
-    checkVal(numRealizations, "i", min = 1, max = maxRealizations)
-    checkVal(seed, "i", min = 1, na = TRUE, null = TRUE)
     checkVal(plot,            "l")
+    checkVal(numRealizations, "i", min = 1)
+    if (plot && numRealizations > maxRealizations)
+        stop("'numRealizations' must be at most ", maxRealizations,
+             " when plot = TRUE (use plot = FALSE to generate more)",
+             call. = FALSE)
+    checkVal(seed, "i", min = 1, na = TRUE, null = TRUE)
     checkVal(showIF,          "l")
     checkVal(showInversion,   "l")
     checkVal(showRealization, "l")
@@ -380,13 +395,13 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
 
     # sizes and colors for the points and lines for the current realization
     # (scaled by the number of events, as in the i* functions)
-    Aesthetics <- function(r)
+    Aesthetics <- function(r, col = sampleColor)
     {
         nr <- N[r]
         return(list(
-            colorTrans   = grDevices::adjustcolor(sampleColor,
+            colorTrans   = grDevices::adjustcolor(col,
                                alpha.f = 0.5 * max(0.5, (1 - nr/(nr + 1000)))),
-            colorOutline = sampleColor,
+            colorOutline = col,
             pointCex     = if (nr <= 50) 0.8 else 0.8 - (log10(nr / 10) / 10)
         ))
     }
@@ -396,7 +411,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
     # this is the topmost plot
     #############################################################################
     DrawPlotAxes <- function(xtext = "", ytext = "", subtitle = "",
-                             eventLabel = "", topShift = 0)
+                             topShift = 0)
     {
         # draw our own axes (R's pretty() sometimes gives a min tick or max tick
         # value that is outside the plotted bounds)
@@ -413,12 +428,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
         axis(1, at = tickVals, lwd = 0, lwd.ticks = 1, labels = TRUE)
         axis(1, at = c(fromX, toX), labels = FALSE, tcl = 0)
 
-        # label the horizontal axis just to the right of the end of the axis
-        text(toX + 0.02 * (toX - fromX), par("usr")[3], xtext,
-             adj = c(0, 0.5), xpd = NA)
-
-        # below each horizontal axis, centered, label the current event
-        mtext(eventLabel, side = 1, line = 2, cex = plot_cex)
+        mtext(xtext, side = 1, line = 2, cex = plot_cex)
 
         # display the title if this is the topmost plot
         if (plottingRow == 1 && showTitle) {
@@ -438,7 +448,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
     # Top plot: the intensity function, with the event times of realization r
     # (the first j of them) along the horizontal axis
     #############################################################################
-    PlotIF <- function(r, j, subtitle, eventLabel)
+    PlotIF <- function(r, j, subtitle)
     {
         aes <- Aesthetics(r)
         plot(NA, NA, xlim = c(fromX, toX), ylim = c(0, ifYMax),
@@ -454,14 +464,14 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
                       bg = aes$colorOutline, cex = aes$pointCex)
 
         DrawPlotAxes(xtext = "t", ytext = expression(lambda(t)),
-                     subtitle = subtitle, eventLabel = eventLabel)
+                     subtitle = subtitle)
     }
 
     #############################################################################
     # Middle plot: the cumulative intensity function, with the inversion of the
     # unit-rate Poisson process event times of realization r (the first j)
     #############################################################################
-    PlotInversion <- function(r, j, subtitle, eventLabel)
+    PlotInversion <- function(r, j, subtitle)
     {
         aes <- Aesthetics(r)
 
@@ -534,8 +544,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
               col = grDevices::adjustcolor(populationColor, 1, 0.9, 0.9, 0.9))
 
         DrawPlotAxes(xtext = "t", ytext = expression(Lambda(t)),
-                     subtitle = subtitle, eventLabel = eventLabel,
-                     topShift = topShift)
+                     subtitle = subtitle, topShift = topShift)
 
         # label the E values, above the topmost E point
         if (j > 0)
@@ -547,7 +556,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
     # function; realizations 1,...,r-1 are complete, and realization r has its
     # first j events
     #############################################################################
-    PlotRealization <- function(r, j, subtitle, eventLabel)
+    PlotRealization <- function(r, j, subtitle)
     {
         aes <- Aesthetics(r)
         plot(NA, NA, xlim = c(fromX, toX), ylim = c(0, realYMax),
@@ -570,9 +579,16 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
             lines(xs, ys, type = "s", lwd = lwd, col = col)
         }
 
-        # previous realizations are thinner, each in its own color
+        # previous realizations are thinner, each in its own color, with its
+        # event times as dots along the horizontal axis in that color
         if (r > 1)
-            for (q in 1:(r - 1))  DrawStair(q, N[q], prevColors[q], 2)
+            for (q in 1:(r - 1)) {
+                DrawStair(q, N[q], prevColors[q], 2)
+                aq <- Aesthetics(q, prevColors[q])
+                if (N[q] > 0)
+                    DrawPoint(Ts[[q]], 0, col = aq$colorTrans,
+                              bg = aq$colorOutline, cex = aq$pointCex)
+            }
 
         # the current realization (the one shown in the top two plots) is
         # always thick and in sampleColor
@@ -582,7 +598,7 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
                       bg = aes$colorOutline, cex = aes$pointCex)
 
         DrawPlotAxes(xtext = "t", ytext = expression(Lambda(t) * ", " * N(t)),
-                     subtitle = subtitle, eventLabel = eventLabel)
+                     subtitle = subtitle)
     }
 
     #############################################################################
@@ -600,13 +616,12 @@ iNHPP <- function(intensityFcn    = data.frame(x = c(0, 2, 4, 6),
             if (numRealizations > 1) paste0("realization ", loc$r, " of ",
                                             numRealizations, ":   ") else "",
             "expected events: ", round(total, 2),
-            "   realized events: ", N[loc$r])
-        eventLabel <- paste0("event ", loc$j, " of ", N[loc$r])
+            "   realized events: ", loc$j, " of ", N[loc$r])
 
         plottingRow <<- 1
-        if (showIF)          PlotIF(loc$r, loc$j, subtitle, eventLabel)
-        if (showInversion)   PlotInversion(loc$r, loc$j, subtitle, eventLabel)
-        if (showRealization) PlotRealization(loc$r, loc$j, subtitle, eventLabel)
+        if (showIF)          PlotIF(loc$r, loc$j, subtitle)
+        if (showInversion)   PlotInversion(loc$r, loc$j, subtitle)
+        if (showRealization) PlotRealization(loc$r, loc$j, subtitle)
     }
 
     #############################################################################
