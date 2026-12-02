@@ -18,7 +18,8 @@ Description: Contains various functions to be used for simulation education,
     constructing batching-based confidence intervals.  Also contains functions
     for visualizing: event-driven details of a single-server queue model; a
     Lehmer random number generator; variate generation via
-    acceptance-rejection; and of generating a non-homogeneous Poisson process
+    acceptance-rejection; of inverting a homogeneous Poisson process to realize
+    a non-homogeneous Poisson process (NHPP); and of generating an NHPP
     via thinning.  Also contains two queueing data sets (one fabricated, one
     real-world) to facilitate input modeling.  More details on the use of these
     functions can be found in Lawson and Leemis (2017)
@@ -30,4 +31,4 @@ License: MIT + file LICENSE
 LazyData: true
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+Config/roxygen2/version: 8.1.2

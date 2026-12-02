@@ -131,7 +131,7 @@ When all of the graphics are requested,
 \itemize{
 \item the first graph shows the intensity function (with small black dots
 at the points defining it) and the event times of the current
-realization,
+realization as dots (of \code{sampleColor}) along the horizontal axis,
 \item the second graph illustrates the inversion technique by
 graphing the cumulative intensity function and the transformation of
 the unit-rate Poisson process event times (left vertical axis) to the

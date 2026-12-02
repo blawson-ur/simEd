@@ -1,4 +1,4 @@
-# simEd (development version)
+# simEd 2.1.0
 
 * Added `oBatch`, which uses an overlapping-batch technique for computing
   confidence intervals, with particular ability to accurately handle

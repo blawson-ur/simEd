@@ -118,7 +118,7 @@
 #'  dev.list  dev.new  dev.size     dev.off
 #'
 #' @importFrom methods  
-#' new
+#'  new
 #'
 #' @importFrom stats    
 #'  runif    IQR      ecdf          knots     plot.ecdf
