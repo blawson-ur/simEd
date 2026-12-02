@@ -4,3 +4,6 @@
 .httr-oauth
 .DS_Store
 .quarto
+..Rcheck/
+simEd.Rcheck/
+simEd_2.1.0.tar.gz
