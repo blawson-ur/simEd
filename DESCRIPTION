@@ -3,9 +3,9 @@ Title: Simulation Education
 Version: 2.1.0
 Authors@R: c(
   person("Barry", "Lawson", email = "blawson@richmond.edu", role = c("aut","cre","cph")),
-  person("Larry", "Leemis", email = "leemis@math.wm.edu", role = "aut"),
-  person("Raghu", "Pasupathy", email = "pasupath@purdue.edu", role = "aut"),
-  person("Vadim", "Kudlay", email = "vkudlay@nvidia.com", role = "aut"))
+  person("Larry", "Leemis", email = "leemis@math.wm.edu", role = c("aut","cph")),
+  person("Raghu", "Pasupathy", email = "pasupath@purdue.edu", role = c("aut","cph")),
+  person("Vadim", "Kudlay", email = "vkudlay@nvidia.com", role = c("aut","cph")))
 Imports: graphics, grDevices, methods, stats, utils, shape
 Depends: rstream
 Suggests: magick
