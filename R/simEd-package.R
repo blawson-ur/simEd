@@ -130,6 +130,7 @@
 #'  dnbinom  pnbinom  qnbinom       dnorm     pnorm     qnorm    
 #'  dpois    ppois    qpois         dt        pt        qt 
 #'  dunif    punif    qunif         dweibull  pweibull  qweibull
+#'  setNames
 #'
 #' @importFrom
 #'  utils  flush.console  setTxtProgressBar  txtProgressBar

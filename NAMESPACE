@@ -146,6 +146,7 @@ importFrom(stats,
   qweibull,
   runif,
   sd,
+  setNames,
   uniroot
 )
 importFrom(utils,
